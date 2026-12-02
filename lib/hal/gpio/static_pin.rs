@@ -18,6 +18,13 @@ impl<const ID: usize, S> StaticPin<ID, S> {
     }
 }
 
+impl<const ID: usize, S> StaticPin<ID, S> {
+    pub fn into_input(self) -> StaticPin<ID, pin::InputState> {
+        self.port().output_en(ID, false);
+        StaticPin::<ID, pin::InputState>::new(self.addr)
+    }
+}
+
 impl<const ID: usize> StaticPin<ID, pin::InputState> {
     pub fn into_output(self) -> StaticPin<ID, pin::OutputState> {
         self.port().output_en(ID, true);
@@ -46,13 +53,6 @@ impl<const ID: usize> StaticPin<ID, pin::InputState> {
     pub fn interrupt_force(&mut self) -> &mut Self {
         self.port().interrupt_force(ID);
         self
-    }
-}
-
-impl<const ID: usize> StaticPin<ID, pin::OutputState> {
-    pub fn into_input(self) -> StaticPin<ID, pin::InputState> {
-        self.port().output_en(ID, false);
-        StaticPin::<ID, pin::InputState>::new(self.addr)
     }
 }
 
