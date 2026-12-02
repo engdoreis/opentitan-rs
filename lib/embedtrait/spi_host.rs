@@ -8,7 +8,7 @@ use core::result::Result;
 pub enum Data<'r, 'w> {
     Dummy(u8),
     Write(&'w [u8]),
-    Read(&'w mut [u8]),
+    Read(&'r mut [u8]),
     Both { w: &'w [u8], r: &'r mut [u8] },
     BothInPlace { w: &'w mut [u8] },
 }
