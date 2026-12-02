@@ -5,9 +5,13 @@
 #![no_std]
 
 pub mod pinmux;
-pub mod spi_host;
-pub mod timer;
-
 pub use pinmux::*;
+
+pub mod spi_host;
 pub use spi_host::*;
+
+pub mod i2c;
+pub use i2c::*;
+
+pub mod timer;
 pub use timer::*;
