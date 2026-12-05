@@ -1,0 +1,860 @@
+`include "udp.rdl"
+
+addrmap i2c #(
+    longint FifoDepth = 64,
+    longint NumAlerts = 1
+){
+    bus_interface_cfg = BusInterfaceCfg'{
+        racl_support : false,
+        direction : BusDirection::Device,
+        protocol : BusProtocol::TlUl,
+        hier_path : "u_reg"
+    };
+    signal {
+        signalwidth = 0x1;
+        sigtype = SigType::InterModReqRsp;
+        inter_mod_struct = "tl";
+        inter_mod_package = "tlul_pkg";
+    } TL;
+
+    signal {
+        desc = "host mode interrupt: raised when the FMT FIFO depth is less than the low threshold.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } FMT_THRESHOLD;
+
+    signal {
+        desc = "host mode interrupt: raised if the RX FIFO is greater than the high threshold.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } RX_THRESHOLD;
+
+    signal {
+        desc = "host mode interrupt: raised if the FMT FIFO has overflowed.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } FMT_OVERFLOW;
+
+    signal {
+        desc = "host mode interrupt: raised if the RX FIFO has overflowed.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } RX_OVERFLOW;
+
+    signal {
+        desc = "host mode interrupt: raised if there is no ACK in response to an address or data write";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } NAK;
+
+    signal {
+        desc = "host mode interrupt: raised if the SCL line drops early (not supported without clock synchronization).";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } SCL_INTERFERENCE;
+
+    signal {
+        desc = "host mode interrupt: raised if the SDA line goes low when host is trying to assert high";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } SDA_INTERFERENCE;
+
+    signal {
+        desc = "host mode interrupt: raised if target stretches the clock beyond the allowed timeout period";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } STRETCH_TIMEOUT;
+
+    signal {
+        desc = "host mode interrupt: raised if the target does not assert a constant value of SDA during transmission.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } SDA_UNSTABLE;
+
+    signal {
+        desc = "host and target mode interrupt.In host mode, raised if the host issues a repeated START or terminates the transaction by issuing STOP.In target mode, raised if the external host issues a STOP or repeated START.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } CMD_COMPLETE;
+
+    signal {
+        desc = "target mode interrupt: raised if the target is stretching clocks for a read command.  This is a level status interrupt.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } TX_STRETCH;
+
+    signal {
+        desc = "target mode interrupt: raised if TX FIFO has overflowed.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } TX_OVERFLOW;
+
+    signal {
+        desc = "target mode interrupt: raised if ACQ FIFO becomes full.  This is a level status interrupt.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } ACQ_FULL;
+
+    signal {
+        desc = "target mode interrupt: raised if STOP is received without a preceding NACK during an external host read.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } UNEXP_STOP;
+
+    signal {
+        desc = "target mode interrupt: raised if the host stops sending the clock during an ongoing transaction.";
+        signalwidth = 0x1;
+        sigtype = SigType::Interrupt;
+    } HOST_TIMEOUT;
+
+    signal {
+        desc = "This fatal alert is triggered when a fatal TL-UL bus integrity fault is detected.";
+        signalwidth = 0x1;
+        sigtype = SigType::Alert;
+    } FATAL_FAULT;
+
+    signal {
+        signalwidth = 0x1;
+        sigtype = SigType::Sync;
+    } CLK_I;
+
+    signal {
+        signalwidth = 0x1;
+        sigtype = SigType::Sync;
+    } RST_NI;
+
+    signal {
+        desc = "Serial input data bit";
+        signalwidth = 0x1;
+        sigtype = SigType::InOut;
+    } SDA;
+
+    signal {
+        desc = "Serial input clock bit";
+        signalwidth = 0x1;
+        sigtype = SigType::InOut;
+    } SCL;
+
+    reg {
+        desc = "Interrupt State Register";
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised when the FMT FIFO depth is less than the low threshold.";
+        } FMT_THRESHOLD[0:0];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if the RX FIFO is greater than the high threshold.";
+        } RX_THRESHOLD[1:1];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if the FMT FIFO has overflowed.";
+        } FMT_OVERFLOW[2:2];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if the RX FIFO has overflowed.";
+        } RX_OVERFLOW[3:3];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if there is no ACK in response to an address or data write";
+        } NAK[4:4];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if the SCL line drops early (not supported without clock synchronization).";
+        } SCL_INTERFERENCE[5:5];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if the SDA line goes low when host is trying to assert high";
+        } SDA_INTERFERENCE[6:6];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if target stretches the clock beyond the allowed timeout period";
+        } STRETCH_TIMEOUT[7:7];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host mode interrupt: raised if the target does not assert a constant value of SDA during transmission.";
+        } SDA_UNSTABLE[8:8];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "host and target mode interrupt.In host mode, raised if the host issues a repeated START or terminates the transaction by issuing STOP.In target mode, raised if the external host issues a STOP or repeated START.";
+        } CMD_COMPLETE[9:9];
+        field {
+            sw = r;
+            hw = rw;
+            reset = false;
+            desc = "target mode interrupt: raised if the target is stretching clocks for a read command.  This is a level status interrupt.";
+        } TX_STRETCH[10:10];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "target mode interrupt: raised if TX FIFO has overflowed.";
+        } TX_OVERFLOW[11:11];
+        field {
+            sw = r;
+            hw = rw;
+            reset = false;
+            desc = "target mode interrupt: raised if ACQ FIFO becomes full.  This is a level status interrupt.";
+        } ACQ_FULL[12:12];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "target mode interrupt: raised if STOP is received without a preceding NACK during an external host read.";
+        } UNEXP_STOP[13:13];
+        field {
+            sw = rw;
+            onwrite = woclr;
+            hw = rw;
+            reset = false;
+            desc = "target mode interrupt: raised if the host stops sending the clock during an ongoing transaction.";
+        } HOST_TIMEOUT[14:14];
+    } INTR_STATE @ 0x0;
+
+    reg {
+        desc = "Interrupt Enable Register";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.fmt_threshold is set.";
+        } FMT_THRESHOLD[0:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.rx_threshold is set.";
+        } RX_THRESHOLD[1:1];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.fmt_overflow is set.";
+        } FMT_OVERFLOW[2:2];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.rx_overflow is set.";
+        } RX_OVERFLOW[3:3];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.nak is set.";
+        } NAK[4:4];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.scl_interference is set.";
+        } SCL_INTERFERENCE[5:5];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.sda_interference is set.";
+        } SDA_INTERFERENCE[6:6];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.stretch_timeout is set.";
+        } STRETCH_TIMEOUT[7:7];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.sda_unstable is set.";
+        } SDA_UNSTABLE[8:8];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.cmd_complete is set.";
+        } CMD_COMPLETE[9:9];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.tx_stretch is set.";
+        } TX_STRETCH[10:10];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.tx_overflow is set.";
+        } TX_OVERFLOW[11:11];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.acq_full is set.";
+        } ACQ_FULL[12:12];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.unexp_stop is set.";
+        } UNEXP_STOP[13:13];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable interrupt when !!INTR_STATE.host_timeout is set.";
+        } HOST_TIMEOUT[14:14];
+    } INTR_ENABLE @ 0x4;
+
+    external reg {
+        desc = "Interrupt Test Register";
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.fmt_threshold to 1.";
+        } FMT_THRESHOLD[0:0];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.rx_threshold to 1.";
+        } RX_THRESHOLD[1:1];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.fmt_overflow to 1.";
+        } FMT_OVERFLOW[2:2];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.rx_overflow to 1.";
+        } RX_OVERFLOW[3:3];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.nak to 1.";
+        } NAK[4:4];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.scl_interference to 1.";
+        } SCL_INTERFERENCE[5:5];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.sda_interference to 1.";
+        } SDA_INTERFERENCE[6:6];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.stretch_timeout to 1.";
+        } STRETCH_TIMEOUT[7:7];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.sda_unstable to 1.";
+        } SDA_UNSTABLE[8:8];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.cmd_complete to 1.";
+        } CMD_COMPLETE[9:9];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.tx_stretch to 1.";
+        } TX_STRETCH[10:10];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.tx_overflow to 1.";
+        } TX_OVERFLOW[11:11];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.acq_full to 1.";
+        } ACQ_FULL[12:12];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.unexp_stop to 1.";
+        } UNEXP_STOP[13:13];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to force !!INTR_STATE.host_timeout to 1.";
+        } HOST_TIMEOUT[14:14];
+    } INTR_TEST @ 0x8;
+
+    external reg {
+        desc = "Alert Test Register";
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Write 1 to trigger one alert event of this kind.";
+        } FATAL_FAULT[0:0];
+    } ALERT_TEST @ 0xC;
+
+    reg {
+        desc = "I2C Control Register";
+        field {
+            sw = rw;
+            hw = r;
+            reset = false;
+            desc = "Enable Host I2C functionality";
+        } ENABLEHOST[0:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = false;
+            desc = "Enable Target I2C functionality";
+        } ENABLETARGET[1:1];
+        field {
+            sw = rw;
+            hw = r;
+            reset = false;
+            desc = "Enable I2C line loopback testIf line loopback is enabled, the internal design sees ACQ and RX data as \"1\"";
+        } LLPBK[2:2];
+    } CTRL @ 0x10;
+
+    external reg {
+        desc = "I2C Live Status Register for Host and Target modes";
+        field {
+            sw = r;
+            hw = w;
+            desc = "Host mode FMT FIFO is full";
+        } FMTFULL[0:0];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Host mode RX FIFO is full";
+        } RXFULL[1:1];
+        field {
+            sw = r;
+            hw = w;
+            reset = true;
+            desc = "Host mode FMT FIFO is empty";
+        } FMTEMPTY[2:2];
+        field {
+            sw = r;
+            hw = w;
+            reset = true;
+            desc = "Host functionality is idle. No Host transaction is in progress";
+        } HOSTIDLE[3:3];
+        field {
+            sw = r;
+            hw = w;
+            reset = true;
+            desc = "Target functionality is idle. No Target transaction is in progress";
+        } TARGETIDLE[4:4];
+        field {
+            sw = r;
+            hw = w;
+            reset = true;
+            desc = "Host mode RX FIFO is empty";
+        } RXEMPTY[5:5];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Target mode TX FIFO is full";
+        } TXFULL[6:6];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Target mode receive FIFO is full";
+        } ACQFULL[7:7];
+        field {
+            sw = r;
+            hw = w;
+            reset = true;
+            desc = "Target mode TX FIFO is empty";
+        } TXEMPTY[8:8];
+        field {
+            sw = r;
+            hw = w;
+            reset = true;
+            desc = "Target mode receive FIFO is empty";
+        } ACQEMPTY[9:9];
+    } STATUS @ 0x14;
+
+    external reg {
+        hwre = true;
+        desc = "I2C Read Data";
+        field {
+            sw = r;
+            hw = rw;
+        } RDATA[7:0];
+    } RDATA @ 0x18;
+
+    reg {
+        desc = "I2C Host Format Data";
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Format Byte. Directly transmitted if no flags are set.";
+        } FBYTE[7:0];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Issue a START condition before transmitting BYTE.";
+        } START[8:8];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Issue a STOP condition after this operation";
+        } STOP[9:9];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Read BYTE bytes from I2C. (256 if BYTE==0)";
+        } READB[10:10];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Do not NACK the last byte read, let the read operation continue";
+        } RCONT[11:11];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Do not signal an exception if the current byte is not ACK'd";
+        } NAKOK[12:12];
+    } FDATA @ 0x1C;
+
+    reg {
+        desc = "I2C FIFO control register";
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "RX fifo reset. Write 1 to the register resets RX_FIFO. Read returns 0";
+        } RXRST[0:0];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "FMT fifo reset. Write 1 to the register resets FMT_FIFO. Read returns 0";
+        } FMTRST[1:1];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Trigger level for RX interrupts. If the FIFO depth exceedsthis setting, it raises rx_threshold interrupt.";
+        } RXILVL[4:2];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "Trigger level for FMT interrupts. If the FIFO depth falls belowthis setting, it raises fmt_threshold interrupt.";
+        } FMTILVL[6:5];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "ACQ FIFO reset. Write 1 to the register resets it. Read returns 0";
+        } ACQRST[7:7];
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+            desc = "TX FIFO reset. Write 1 to the register resets it. Read returns 0";
+        } TXRST[8:8];
+    } FIFO_CTRL @ 0x20;
+
+    external reg {
+        desc = "I2C FIFO status register";
+        field {
+            sw = r;
+            hw = w;
+            desc = "Current fill level of FMT fifo (Host mode)";
+        } FMTLVL[6:0];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Current fill level of TX fifo (Target mode)";
+        } TXLVL[14:8];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Current fill level of RX fifo (Host mode)";
+        } RXLVL[22:16];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Current fill level of ACQ fifo (Target mode)";
+        } ACQLVL[30:24];
+    } FIFO_STATUS @ 0x24;
+
+    reg {
+        desc = "I2C Override Control Register";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Override the SDA and SCL TX signals.";
+        } TXOVRDEN[0:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Value for SCL Override. Set to 0 to drive TX Low, and set to 1 for high-Z";
+        } SCLVAL[1:1];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Value for SDA Override. Set to 0 to drive TX Low, and set to 1 for high-Z";
+        } SDAVAL[2:2];
+    } OVRD @ 0x28;
+
+    external reg {
+        desc = "Oversampled RX values";
+        field {
+            sw = r;
+            hw = w;
+            desc = "Last 16 oversampled values of SCL. Most recent bit is bit 0, oldest 15.";
+        } SCL_RX[15:0];
+        field {
+            sw = r;
+            hw = w;
+            desc = "Last 16 oversampled values of SDA. Most recent bit is bit 16, oldest 31.";
+        } SDA_RX[31:16];
+    } VAL @ 0x2C;
+
+    reg {
+        desc = "Detailed I2C Timings (directly corresponding to table 10 in the I2C Specification).All values are expressed in units of the input clock period.These must be greater than 2 in order for the change in SCL to propagate to the input of the FSM so that acknowledgements are detected correctly.";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "The actual time to hold SCL high in a given pulse: in host mode, when there is no stretching this value is 3 cycles longer as tracked in issue #18962";
+        } THIGH[15:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "The actual time to hold SCL low between any two SCL pulses";
+        } TLOW[31:16];
+    } TIMING0 @ 0x30;
+
+    reg {
+        desc = "Detailed I2C Timings (directly corresponding to table 10 in the I2C Specification).All values are expressed in units of the input clock period.";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "The nominal rise time to anticipate for the bus (depends on capacitance)";
+        } T_R[15:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "The nominal fall time to anticipate for the bus (influences SDA hold times): this is currently counted twice in host mode as tracked in issue #18958";
+        } T_F[31:16];
+    } TIMING1 @ 0x34;
+
+    reg {
+        desc = "Detailed I2C Timings (directly corresponding to table 10 in the I2C Specification).All values are expressed in units of the input clock period.";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Actual setup time for repeated start signals";
+        } TSU_STA[15:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Actual hold time for start signals";
+        } THD_STA[31:16];
+    } TIMING2 @ 0x38;
+
+    reg {
+        desc = "Detailed I2C Timings (directly corresponding to table 10, in the I2C Specification).All values are expressed in units of the input clock period.";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Actual setup time for data (or ack) bits";
+        } TSU_DAT[15:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Actual hold time for data (or ack) bits(Note, where required, the parameters TVD_DAT is taken to be THD_DAT+T_F)";
+        } THD_DAT[31:16];
+    } TIMING3 @ 0x3C;
+
+    reg {
+        desc = "Detailed I2C Timings (directly corresponding to table 10, in the I2C Specification).All values are expressed in units of the input clock period.";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Actual setup time for stop signals";
+        } TSU_STO[15:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Actual time between each STOP signal and the following START signal";
+        } T_BUF[31:16];
+    } TIMING4 @ 0x40;
+
+    reg {
+        desc = "I2C clock stretching timeout control";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Clock stretching timeout value (in units of input clock frequency)";
+        } VAL[30:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "Enable timeout feature";
+        } EN[31:31];
+    } TIMEOUT_CTRL @ 0x44;
+
+    reg {
+        desc = "I2C target address and mask pairs";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "I2C target address number 0";
+        } ADDRESS0[6:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "I2C target mask number 0";
+        } MASK0[13:7];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "I2C target address number 1";
+        } ADDRESS1[20:14];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+            desc = "I2C target mask number 1";
+        } MASK1[27:21];
+    } TARGET_ID @ 0x48;
+
+    external reg {
+        hwre = true;
+        desc = "I2C target acquired data";
+        field {
+            sw = r;
+            hw = rw;
+            desc = "Address for accepted transaction or acquired byte";
+        } ABYTE[7:0];
+        field {
+            sw = r;
+            hw = rw;
+            desc = "Host issued a START before transmitting ABYTE, a STOP or a RESTART after the preceeding ABYTE";
+        } SIGNAL[9:8];
+    } ACQDATA @ 0x4C;
+
+    reg {
+        desc = "I2C target transmit data";
+        field {
+            sw = w;
+            hw = r;
+            reset = 0x0;
+            swmod = true;
+        } TXDATA[7:0];
+    } TXDATA @ 0x50;
+
+    reg {
+        desc = "I2C host clock generation timeout value (in units of input clock frequency)";
+        field {
+            sw = rw;
+            hw = r;
+            reset = 0x0;
+        } HOST_TIMEOUT_CTRL[31:0];
+    } HOST_TIMEOUT_CTRL @ 0x54;
+
+};

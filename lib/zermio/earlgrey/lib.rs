@@ -96,6 +96,7 @@
 
 pub mod earlgrey;
 pub mod gpio;
+pub mod i2c;
 pub mod pinmux;
 pub mod rv_core_ibex;
 pub mod rv_plic;
