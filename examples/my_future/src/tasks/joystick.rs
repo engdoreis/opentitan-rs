@@ -100,10 +100,12 @@ fn joystick_ok_irs() {
 }
 
 fn joystick_handler(pin: usize) {
-    let peri = unsafe { zermio::earlgrey::Peripherals::steal() };
-    let mut uart = hal::uart::Uart::new(peri.uart0, Silicon::PERIPHERAL_CLOCK_HZ, Silicon::BAUD);
+    let uart0 = zermio::uart::Uart::new(zermio::earlgrey::UartOffset::Uart0 as u32);
+    let mut uart = hal::uart::Uart::new(uart0, Silicon::PERIPHERAL_CLOCK_HZ, Silicon::BAUD);
 
-    let mut gpio = hal::Gpio::new(peri.gpio);
+    let gpio = zermio::gpio::Gpio::new(zermio::earlgrey::GpioOffset::Gpio as u32);
+
+    let mut gpio = hal::Gpio::new(gpio);
     let _ = writeln!(uart, "interrupt gpio {}", pin);
     gpio.interrupt_clear(pin);
 

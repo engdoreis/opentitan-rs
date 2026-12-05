@@ -55,8 +55,8 @@ impl Button {
 }
 
 fn joystick_handler(pin: usize) {
-    let peri = unsafe { zermio::earlgrey::Peripherals::steal() };
-    let mut gpio = hal::Gpio::new(peri.gpio);
+    let gpio = zermio::gpio::Gpio::new(zermio::earlgrey::GpioOffset::Gpio as u32);
+    let mut gpio = hal::Gpio::new(gpio);
 
     critical_section::with(|cs| {
         gpio.interrupt_clear(pin);

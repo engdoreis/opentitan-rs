@@ -101,10 +101,9 @@ impl<const CLOCK: u64> ReisFuture for TimerTask<CLOCK> {
 use bsp::prelude::*;
 #[riscv_rt::external_interrupt(PlicIrqId::RvTimerTimerExpiredHart0Timer0)]
 fn timer_irs() {
-    let peri = unsafe { zermio::earlgrey::Peripherals::steal() };
+    let timer = zermio::rv_timer::RvTimer::new(zermio::earlgrey::RvTimerOffset::Timer as u32);
 
-    let mut timer: hal::RvTimer<{ Silicon::PERIPHERAL_CLOCK_HZ as u64 }> =
-        hal::RvTimer::new(peri.timer);
+    let mut timer: hal::RvTimer<{ Silicon::PERIPHERAL_CLOCK_HZ as u64 }> = hal::RvTimer::new(timer);
     timer.clear_interrupt();
     crate::my_executor::wake_task(TASK_ID.load(core::sync::atomic::Ordering::Relaxed));
     riscv::interrupt::disable_interrupt(riscv::interrupt::Interrupt::MachineTimer);

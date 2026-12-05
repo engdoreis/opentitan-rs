@@ -31,8 +31,8 @@ pub use earlgrey_es::Silicon;
 
 #[panic_handler]
 fn custom_panic_handler(info: &PanicInfo) -> ! {
-    let peri = unsafe { zermio::earlgrey::Peripherals::steal() };
-    let mut uart = hal::uart::Uart::new(peri.uart0, Silicon::PERIPHERAL_CLOCK_HZ, Silicon::BAUD);
+    let uart0 = zermio::uart::Uart::new(zermio::earlgrey::UartOffset::Uart0 as u32);
+    let mut uart = hal::uart::Uart::new(uart0, Silicon::PERIPHERAL_CLOCK_HZ, Silicon::BAUD);
     if let Some(location) = info.location() {
         let _ = writeln!(
             uart,
