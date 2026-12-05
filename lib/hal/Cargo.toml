@@ -16,6 +16,9 @@ test = false
 embedded-hal = "1.0.0"
 embedtrait = { version = "0.1.0", path = "../embedtrait" }
 fugit = "0.4.0"
+# riscv32imc has no 'A' extension, so portable-atomic needs a critical-section
+# backend to emulate CAS. This feature is a superset of "portable-atomic".
+heapless = { version = "0.9.4", features = ["portable-atomic-critical-section"] }
 riscv = "0.16.0"
 seq-macro = "0.3.6"
 zermio = { version = "0.1.0", path = "../zermio/earlgrey" }

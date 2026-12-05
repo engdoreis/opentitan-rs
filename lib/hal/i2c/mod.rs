@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod host;
-use crate::{HalError, HalResult};
 pub use host::*;
+
+pub mod target;
+use crate::{HalError, HalResult};
+pub use target::*;
 
 pub struct RawState;
 pub struct HostState;
@@ -12,6 +15,8 @@ pub struct TargetState;
 
 pub struct I2c<S = RawState> {
     regs: zermio::i2c::I2c,
+    event_queue: heapless::spsc::Queue<embedtrait::i2c::Event, 4>,
+    target_is_read: bool,
     _phantom: core::marker::PhantomData<S>,
 }
 
@@ -20,6 +25,8 @@ impl I2c<RawState> {
     pub fn new(regs: zermio::i2c::I2c) -> Self {
         Self {
             regs,
+            event_queue: heapless::spsc::Queue::new(),
+            target_is_read: false,
             _phantom: core::marker::PhantomData,
         }
     }
@@ -48,10 +55,31 @@ impl<S> I2c<S> {
             t.t_buf().write(config.stop_signal_hold_cycles as u32);
         });
 
-        self.enable_host(true);
+        self.regs.fifo_ctrl.all_fields().write(self.regs.fifo_ctrl.all_fields().max()).commit();
         self.enable_target(false);
-        I2c {
+        self.enable_host(true);
+        I2c::<HostState> {
             regs: self.regs,
+            event_queue: heapless::spsc::Queue::new(),
+            target_is_read: false,
+            _phantom: core::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub fn into_target(mut self, addr: u8, mask: u8) -> I2c<TargetState> {
+        self.regs.target_id.write(|id| {
+            id.address0().write((addr as u32) << 1);
+            id.mask0().write(mask as u32);
+        });
+        self.regs.fifo_ctrl.all_fields().write(self.regs.fifo_ctrl.all_fields().max()).commit();
+
+        self.enable_host(false);
+        self.enable_target(true);
+        I2c::<TargetState> {
+            regs: self.regs,
+            event_queue: heapless::spsc::Queue::new(),
+            target_is_read: false,
             _phantom: core::marker::PhantomData,
         }
     }
@@ -180,7 +208,7 @@ pub struct Config {
     pub stop_signal_hold_cycles: u16,
 }
 
-    #[inline]
+#[inline]
 fn round_up_divide(a: u32, b: u32) -> HalResult<u16> {
     if b == 0 {
         return Err(HalError::BadClock);
