@@ -19,9 +19,16 @@ pub trait Host {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Event {
     Start,
-    Addr,
+    Addr(u8),
     Read,
-    Write,
+    Write(u8),
     Stop,
+    Nack,
     Restart,
+}
+
+pub trait Target: core::iter::Iterator<Item = Event> {
+    type Error;
+
+    fn write(&mut self, data: &[u8]) -> Result<(), Self::Error>;
 }
