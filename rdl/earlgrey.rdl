@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0, see LICENSE for details.
 // SPDX-License-Identifier: Apache-2.0
 
+`include "ip/i2c.rdl"
 `include "ip/gpio.rdl"
 `include "ip/pinmux.rdl"
 `include "ip/rv_plic.rdl"
@@ -31,6 +32,8 @@ addrmap earlgrey {
   uart UART[4] @ 0x4000_0000;
 
   gpio GPIO @ 0x4004_0000;
+
+  i2c I2C[3] @ 0x4008_0000 += 0x10000;
 
   pinmux PINMUX @ 0x4046_0000;
 

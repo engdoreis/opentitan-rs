@@ -7,6 +7,7 @@
  */
 
 use super::gpio;
+use super::i2c;
 use super::pinmux;
 use super::rv_core_ibex;
 use super::rv_plic;
@@ -25,6 +26,13 @@ pub enum UartOffset {
 #[repr(u32)]
 pub enum GpioOffset {
     Gpio = 0x40040000,
+}
+
+#[repr(u32)]
+pub enum I2cOffset {
+    I2c0 = 0x40080000,
+    I2c1 = 0x40090000,
+    I2c2 = 0x400a0000,
 }
 
 #[repr(u32)]
@@ -64,6 +72,9 @@ pub struct Peripherals {
     pub uart2: uart::Uart,
     pub uart3: uart::Uart,
     pub gpio: gpio::Gpio,
+    pub i2c0: i2c::I2c,
+    pub i2c1: i2c::I2c,
+    pub i2c2: i2c::I2c,
     pub timer: rv_timer::RvTimer,
     pub spi_host0: spi_host::SpiHost,
     pub spi_host1: spi_host::SpiHost,
@@ -98,6 +109,9 @@ impl Peripherals {
             uart2: uart::Uart::new(UartOffset::Uart2 as u32),
             uart3: uart::Uart::new(UartOffset::Uart3 as u32),
             gpio: gpio::Gpio::new(GpioOffset::Gpio as u32),
+            i2c0: i2c::I2c::new(I2cOffset::I2c0 as u32),
+            i2c1: i2c::I2c::new(I2cOffset::I2c1 as u32),
+            i2c2: i2c::I2c::new(I2cOffset::I2c2 as u32),
             timer: rv_timer::RvTimer::new(RvTimerOffset::Timer as u32),
             spi_host0: spi_host::SpiHost::new(SpiHostOffset::SpiHost0 as u32),
             spi_host1: spi_host::SpiHost::new(SpiHostOffset::SpiHost1 as u32),
