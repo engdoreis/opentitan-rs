@@ -34,3 +34,8 @@ harness = false
 name = "i2c_host_smoketest"
 path = "i2c/host_smoketest.rs"
 harness = false
+
+[[test]]
+name = "i2c_target_smoketest"
+path = "i2c/target_smoketest.rs"
+harness = false
