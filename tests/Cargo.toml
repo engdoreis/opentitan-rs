@@ -5,7 +5,7 @@
 cargo-features = ["per-package-target"]
 
 [package]
-name = "spi_host_tests"
+name = "chip_tests"
 version = "0.1.0"
 edition = "2024"
 forced-target = "riscv32imc-unknown-none-elf"
@@ -28,4 +28,9 @@ harness = false
 [[test]]
 name = "timer_smoketest"
 path = "timer/smoketest.rs"
+harness = false
+
+[[test]]
+name = "i2c_host_smoketest"
+path = "i2c/host_smoketest.rs"
 harness = false
