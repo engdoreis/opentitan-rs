@@ -33,7 +33,9 @@ use riscv_rt::entry;
 
 use crate::visuals::menu::{MenuItem, MenuTheme};
 use embedded_menu::{
-    Menu, MenuStyle, interaction, selection_indicator::style::rectangle::Rectangle,
+    Menu, MenuStyle,
+    interaction::{Interaction, Navigation},
+    selection_indicator::style::rectangle::Rectangle,
 };
 
 #[entry]
@@ -67,9 +69,8 @@ fn main() -> ! {
 
     let mut menu = Menu::with_style(
         "Main Menu",
-        MenuStyle::new(MenuTheme)
-            .with_selection_indicator(Rectangle)
-            .with_input_adapter(interaction::programmed::Programmed {}),
+        // `MenuStyle::new` already defaults the input adapter to `Programmed`.
+        MenuStyle::new(MenuTheme).with_selection_indicator(Rectangle),
     )
     .add_item("1.", MenuItem::BootOk, |_| MenuItem::BootOk)
     .add_item("2.", MenuItem::BootNOk, |_| MenuItem::BootNOk)
@@ -92,14 +93,10 @@ fn main() -> ! {
                 Some(dir) => {
                     match dir {
                         Direction::Down => {
-                            menu.interact(interaction::Interaction::Navigation(
-                                interaction::Navigation::Next,
-                            ));
+                            menu.interact(Interaction::Navigation(Navigation::Next));
                         }
                         Direction::Up => {
-                            menu.interact(interaction::Interaction::Navigation(
-                                interaction::Navigation::Previous,
-                            ));
+                            menu.interact(Interaction::Navigation(Navigation::Previous));
                         }
                         Direction::Ok => {
                             let selected = menu.selected_value();
