@@ -8,9 +8,11 @@ use bsp::voyager::Direction;
 
 use embedded_graphics::{pixelcolor::Rgb565, prelude::*};
 
-use embedded_menu::interaction::programmed::Programmed;
+use embedded_layout::object_chain::{Chain, Link};
+use embedded_menu::interaction::{Interaction, Navigation, programmed::Programmed};
+use embedded_menu::items::MenuItem;
 use embedded_menu::{
-    Menu, MenuStyle, interaction,
+    Menu, MenuStyle,
     selection_indicator::{StaticPosition, style::rectangle::Rectangle},
 };
 use embedded_menu::{SelectValue, theme::Theme};
@@ -42,21 +44,15 @@ impl Theme for MenuTheme {
     }
 }
 
+type Item<'a> = MenuItem<&'a str, LedAction, LedAction, true>;
+
 type Menu_<'a> = Menu<
     &'a str,
     Programmed,
-    embedded_layout::object_chain::Link<
-        embedded_menu::items::MenuItem<&'a str, LedAction, LedAction, true>,
-        embedded_layout::object_chain::Link<
-            embedded_menu::items::MenuItem<&'a str, LedAction, LedAction, true>,
-            embedded_layout::object_chain::Chain<
-                embedded_menu::items::MenuItem<&'a str, LedAction, LedAction, true>,
-            >,
-        >,
-    >,
+    Link<Item<'a>, Link<Item<'a>, Chain<Item<'a>>>>,
     LedAction,
     StaticPosition,
-    embedded_menu::selection_indicator::style::rectangle::Rectangle,
+    Rectangle,
     MenuTheme,
 >;
 
@@ -75,9 +71,8 @@ impl<'a, D: DrawTarget<Color = Rgb565>> Screen<'a, D> {
     ) -> Self {
         let menu = Menu::with_style(
             "Main Menu",
-            MenuStyle::new(MenuTheme)
-                .with_selection_indicator(Rectangle)
-                .with_input_adapter(interaction::programmed::Programmed {}),
+            // `MenuStyle::new` already defaults the input adapter to `Programmed`.
+            MenuStyle::new(MenuTheme).with_selection_indicator(Rectangle),
         )
         .add_item("1. Led", LedAction::On, |_| LedAction::On)
         .add_item("2. Led", LedAction::Off, |_| LedAction::Off)
@@ -102,21 +97,18 @@ impl<'a, D: DrawTarget<Color = Rgb565>> Task for Screen<'a, D> {
 
         match direction {
             Direction::Down => {
-                self.menu.interact(interaction::Interaction::Navigation(
-                    interaction::Navigation::Next,
-                ));
+                self.menu
+                    .interact(Interaction::Navigation(Navigation::Next));
             }
             Direction::Up => {
-                self.menu.interact(interaction::Interaction::Navigation(
-                    interaction::Navigation::Previous,
-                ));
+                self.menu
+                    .interact(Interaction::Navigation(Navigation::Previous));
             }
             Direction::Ok => {
                 let selected = self.menu.selected_value();
                 self.sender.send(selected);
             }
-            Direction::Left => {}
-            Direction::Right => {}
+            Direction::Left | Direction::Right => {}
         }
         self.menu.update(&self.display);
         let _ = self.menu.draw(&mut self.display);
