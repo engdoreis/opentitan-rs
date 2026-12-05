@@ -6,6 +6,7 @@
 
 pub mod embedded_hal;
 pub mod gpio;
+pub mod i2c;
 pub mod pinmux;
 pub mod plic;
 pub mod rv_core_ibex;
@@ -14,6 +15,7 @@ pub mod spi_host;
 pub mod uart;
 
 pub use gpio::*;
+pub use i2c::{Error as I2cError, I2c};
 pub use pinmux::*;
 pub use plic::*;
 pub use rv_core_ibex::*;
@@ -26,6 +28,7 @@ pub type HalResult<T> = Result<T, HalError>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HalError {
     Spi(SpiError),
+    I2c(i2c::Error),
     ConfigInvalid,
     BadClock,
     BadSize,
@@ -36,5 +39,11 @@ pub enum HalError {
 impl From<SpiError> for HalError {
     fn from(err: SpiError) -> Self {
         HalError::Spi(err)
+    }
+}
+
+impl From<i2c::Error> for HalError {
+    fn from(err: i2c::Error) -> Self {
+        HalError::I2c(err)
     }
 }
