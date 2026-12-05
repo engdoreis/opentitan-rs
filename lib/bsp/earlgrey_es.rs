@@ -609,8 +609,8 @@ impl TryFrom<usize> for PlicPeripheralId {
 
 #[riscv_rt::core_interrupt(riscv::interrupt::Interrupt::MachineExternal)]
 fn machine_external_interrupt_handler() {
-    let peri = unsafe { zermio::earlgrey::Peripherals::steal() };
-    let mut plic = hal::Plic::new(peri.plic);
+    let plic = zermio::rv_plic::RvPlic::new(zermio::earlgrey::RvPlicOffset::Plic as u32);
+    let mut plic = hal::Plic::new(plic);
     let irq_id = PlicIrqId::try_from(plic.interrupt_claim()).unwrap();
 
     // The linker guarantees that PLIC_VECTOR_TABLE[claim_id] will either be
