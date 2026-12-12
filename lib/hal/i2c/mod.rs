@@ -6,156 +6,70 @@ pub mod host;
 pub use host::*;
 
 pub mod target;
-use crate::{HalError, HalResult};
 pub use target::*;
 
-pub struct RawState;
-pub struct HostState;
-pub struct TargetState;
+use crate::{HalError, HalResult};
 
-pub struct I2c<S = RawState> {
+/// I2C block with bus timing configured but no mode selected.
+/// Use [`I2c::into_host`] or [`I2c::into_target`] to pick a mode.
+pub struct I2c {
     regs: zermio::i2c::I2c,
-    event_queue: heapless::spsc::Queue<embedtrait::i2c::Event, 4>,
-    target_is_read: bool,
-    _phantom: core::marker::PhantomData<S>,
 }
 
-impl I2c<RawState> {
+impl I2c {
+    /// Program the bus timing, which is used by both host and target modes.
     #[inline]
-    pub fn new(regs: zermio::i2c::I2c) -> Self {
-        Self {
-            regs,
-            event_queue: heapless::spsc::Queue::new(),
-            target_is_read: false,
-            _phantom: core::marker::PhantomData,
-        }
-    }
-}
-
-impl<S> I2c<S> {
-    pub fn into_host(mut self, config: Config) -> I2c<HostState> {
-        self.regs.timing0.write(|t| {
+    pub fn new(mut regs: zermio::i2c::I2c, config: Config) -> Self {
+        regs.timing0.write(|t| {
             t.thigh().write(config.scl_time_high_cycles as u32);
             t.tlow().write(config.scl_time_low_cycles as u32);
         });
-        self.regs.timing1.write(|t| {
+        regs.timing1.write(|t| {
             t.t_r().write(config.rise_cycles as u32);
             t.t_f().write(config.fall_cycles as u32);
         });
-        self.regs.timing2.write(|t| {
+        regs.timing2.write(|t| {
             t.tsu_sta().write(config.start_signal_setup_cycles as u32);
             t.thd_sta().write(config.start_signal_hold_cycles as u32);
         });
-        self.regs.timing3.write(|t| {
+        regs.timing3.write(|t| {
             t.tsu_dat().write(config.data_signal_setup_cycles as u32);
             t.thd_dat().write(config.data_signal_hold_cycles as u32);
         });
-        self.regs.timing4.write(|t| {
+        regs.timing4.write(|t| {
             t.tsu_sto().write(config.stop_signal_setup_cycles as u32);
             t.t_buf().write(config.stop_signal_hold_cycles as u32);
         });
-
-        self.regs.fifo_ctrl.all_fields().write(self.regs.fifo_ctrl.all_fields().max()).commit();
-        self.enable_target(false);
-        self.enable_host(true);
-        I2c::<HostState> {
-            regs: self.regs,
-            event_queue: heapless::spsc::Queue::new(),
-            target_is_read: false,
-            _phantom: core::marker::PhantomData,
-        }
+        Self { regs }
     }
 
-    #[inline]
-    pub fn into_target(mut self, addr: u8, mask: u8) -> I2c<TargetState> {
-        self.regs.target_id.write(|id| {
-            id.address0().write((addr as u32) << 1);
-            id.mask0().write(mask as u32);
-        });
-        self.regs.fifo_ctrl.all_fields().write(self.regs.fifo_ctrl.all_fields().max()).commit();
+    // `into_host` and `into_target` live in `host.rs` and `target.rs` so that each mode type
+    // can only be constructed by its own conversion function.
 
-        self.enable_host(false);
-        self.enable_target(true);
-        I2c::<TargetState> {
-            regs: self.regs,
-            event_queue: heapless::spsc::Queue::new(),
-            target_is_read: false,
-            _phantom: core::marker::PhantomData,
-        }
-    }
-
+    /// Give back the underlying registers.
     #[inline]
-    fn enable_host(&mut self, enable: bool) -> &mut Self {
-        self.regs.ctrl.fetch().enablehost().assign(enable).commit();
-        self
-    }
-
-    #[inline]
-    fn enable_target(&mut self, enable: bool) -> &mut Self {
+    pub fn release(self) -> zermio::i2c::I2c {
         self.regs
-            .ctrl
-            .fetch()
-            .enabletarget()
-            .assign(enable)
-            .commit();
-        self
     }
+}
 
-    #[inline]
-    fn is_host_idle(&mut self) -> bool {
-        self.regs.status.fetch().hostidle().is_set()
-    }
+/// Reset all the FIFOs of the I2C block.
+#[inline]
+fn reset_fifos(regs: &mut zermio::i2c::I2c) {
+    regs.fifo_ctrl
+        .all_fields()
+        .write(regs.fifo_ctrl.all_fields().max())
+        .commit();
+}
 
-    #[inline]
-    fn wait_host_idle(&mut self) {
-        while !self.is_host_idle() {}
-    }
+#[inline]
+fn enable_host(regs: &mut zermio::i2c::I2c, enable: bool) {
+    regs.ctrl.fetch().enablehost().assign(enable).commit();
+}
 
-    #[inline]
-    fn is_target_idle(&mut self) -> bool {
-        self.regs.status.fetch().targetidle().is_set()
-    }
-
-    #[inline]
-    fn wait_target_idle(&mut self) {
-        while !self.is_target_idle() {}
-    }
-
-    #[inline]
-    fn wait_rx_fifo(&mut self) {
-        while self.regs.status.fetch().rxempty().is_set() {}
-    }
-
-    #[inline]
-    fn wait_tx_fifo(&mut self) {
-        while self.regs.status.fetch().txfull().is_set() {}
-    }
-
-    #[inline]
-    fn wait_fmt_fifo(&mut self) {
-        while self.regs.status.fetch().fmtfull().is_set() {}
-    }
-
-    #[inline]
-    fn wait_finished(&mut self) -> bool {
-        while !self.regs.status.fetch().fmtempty().is_set() {}
-        return true;
-    }
-
-    #[inline]
-    fn issue_stop(&mut self) {
-        self.wait_fmt_fifo();
-        self.regs.fdata.stop().set();
-        self.regs.fdata.commit();
-    }
-
-    #[inline]
-    fn read_fifo(&mut self, data: &mut [u8]) {
-        for byte in data.iter_mut() {
-            self.wait_rx_fifo();
-            *byte = self.regs.rdata.fetch().rdata().get() as u8;
-        }
-    }
+#[inline]
+fn enable_target(regs: &mut zermio::i2c::I2c, enable: bool) {
+    regs.ctrl.fetch().enabletarget().assign(enable).commit();
 }
 
 #[repr(u8)]

@@ -5,9 +5,68 @@
 use embedtrait::{Event, Target};
 
 use crate::HalError;
-use crate::i2c::TargetState;
+use crate::i2c::{I2c, I2cHost, enable_host, enable_target, reset_fifos};
 
-pub type I2cTarget = crate::i2c::I2c<TargetState>;
+/// I2C block configured as a bus target (device).
+///
+/// The only way to obtain one is [`I2c::into_target`] (or the `into_target` methods on
+/// [`I2cHost`]/[`I2cTarget`], which go through it): the fields are private to this file and
+/// `I2c::into_target` is the only place that builds the struct.
+pub struct I2cTarget {
+    regs: zermio::i2c::I2c,
+    event_queue: heapless::spsc::Queue<Event, 4>,
+    target_is_read: bool,
+}
+
+impl I2c {
+    /// Enable target mode answering to the 7-bit `addr` under `mask`, keeping the timing
+    /// programmed by [`I2c::new`].
+    pub fn into_target(self, addr: u8, mask: u8) -> I2cTarget {
+        let mut regs = self.regs;
+        regs.target_id.write(|id| {
+            id.address0().write((addr as u32) << 1);
+            id.mask0().write(mask as u32);
+        });
+        reset_fifos(&mut regs);
+        enable_host(&mut regs, false);
+        enable_target(&mut regs, true);
+        I2cTarget {
+            regs,
+            event_queue: heapless::spsc::Queue::new(),
+            target_is_read: false,
+        }
+    }
+}
+
+impl I2cTarget {
+    /// Switch the block to host mode, keeping the configured timing.
+    #[inline]
+    pub fn into_host(self) -> I2cHost {
+        I2c { regs: self.regs }.into_host()
+    }
+
+    /// Reconfigure the target address and mask.
+    #[inline]
+    pub fn into_target(self, addr: u8, mask: u8) -> I2cTarget {
+        I2c { regs: self.regs }.into_target(addr, mask)
+    }
+
+    /// Give back the underlying registers.
+    #[inline]
+    pub fn release(self) -> zermio::i2c::I2c {
+        self.regs
+    }
+
+    #[inline]
+    pub fn is_idle(&mut self) -> bool {
+        self.regs.status.fetch().targetidle().is_set()
+    }
+
+    #[inline]
+    pub fn wait_idle(&mut self) {
+        while !self.is_idle() {}
+    }
+}
 
 impl Target for I2cTarget {
     type Error = HalError;
@@ -57,7 +116,11 @@ impl core::iter::Iterator for I2cTarget {
                 Event::Start
             }
             AcqSignal::Stop => {
-                self.regs.fifo_ctrl.all_fields().write(self.regs.fifo_ctrl.all_fields().max()).commit();
+                self.regs
+                    .fifo_ctrl
+                    .all_fields()
+                    .write(self.regs.fifo_ctrl.all_fields().max())
+                    .commit();
                 Event::Stop
             }
             AcqSignal::Repeat => Event::Restart,

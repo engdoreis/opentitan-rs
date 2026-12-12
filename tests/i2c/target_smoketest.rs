@@ -30,13 +30,11 @@ fn test_main() -> bool {
     let _ = writeln!(uart, "I2c target test");
 
     let i2c0 = zermio::i2c::I2c::new(zermio::earlgrey::I2cOffset::I2c0 as u32);
-    let i2c = hal::i2c::I2c::new(i2c0);
     let config = TimingConfigBuilder::new(Speed::Fast, Silicon::PERIPHERAL_CLOCK_HZ)
         .unwrap()
         .build()
         .unwrap();
-    let mut host = i2c.into_host(config);
-    let mut target = host.into_target(0x25, 0x7f);
+    let mut target = hal::i2c::I2c::new(i2c0, config).into_target(0x25, 0x7f);
     let _ = writeln!(uart, "I2c initialized");
 
     let mut res = true;
