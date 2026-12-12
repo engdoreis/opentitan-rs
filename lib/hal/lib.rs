@@ -15,7 +15,7 @@ pub mod spi_host;
 pub mod uart;
 
 pub use gpio::*;
-pub use i2c::{Error as I2cError, I2c};
+pub use i2c::{Error as I2cError, I2c, I2cHost, I2cTarget};
 pub use pinmux::*;
 pub use plic::*;
 pub use rv_core_ibex::*;

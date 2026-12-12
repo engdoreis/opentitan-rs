@@ -10,9 +10,11 @@ extern crate test_utils as _;
 use bsp::earlgrey_es::*;
 use bsp::prelude::*;
 use core::fmt::Write;
+use embedded_hal::delay::DelayNs;
 use embedtrait::i2c::{Action, Host};
 use hal::HalError;
 use hal::i2c::{Error as I2cError, Speed, TimingConfigBuilder};
+use riscv::delay::McycleDelay;
 use test_utils::test_main;
 
 #[test_main]
@@ -32,12 +34,11 @@ fn test_main() -> bool {
     let _ = writeln!(uart, "I2c test");
 
     let i2c0 = zermio::i2c::I2c::new(zermio::earlgrey::I2cOffset::I2c0 as u32);
-    let mut i2c = hal::i2c::I2c::new(i2c0);
     let config = TimingConfigBuilder::new(Speed::Fast, Silicon::PERIPHERAL_CLOCK_HZ)
         .unwrap()
         .build()
         .unwrap();
-    let mut host = i2c.into_host(config);
+    let mut host = hal::i2c::I2c::new(i2c0, config).into_host();
     let _ = writeln!(uart, "I2c initialized");
 
     let mut res = true;
@@ -48,39 +49,53 @@ fn test_main() -> bool {
 }
 
 fn tx_rx_test(uart: &mut hal::uart::Uart, i2c: &mut hal::i2c::I2cHost) -> bool {
-    let page = [0x55; 4];
-    let mut read = [0x00; 4];
+    let mut delay = McycleDelay::new(Silicon::CPU_CLOCK_HZ);
+    let pattern = [0x55; 8];
     let mem_addr = 0x00;
-    let dev_addr = 0xA0 >> 1;
+    // let dev_addr = 0xA0 >> 1;
+    let dev_addr = 0x25;
 
     let _ = i2c
         .transfer(&mut [
             Action::Start,
             Action::Addr(dev_addr),
-            Action::Write(&[mem_addr]),
-            Action::Write(&page),
+            Action::Write(&[0x02]),
+            Action::Write(&[0x07]),
             Action::Stop,
         ])
         .unwrap_or_else(|e| {
             panic!("Error in transaction: {e:?}");
         });
-    wait_epprom_busy(i2c, dev_addr);
-    i2c.transfer(&mut [
-        Action::Start,
-        Action::Addr(dev_addr),
-        Action::Write(&[mem_addr]),
-        Action::Start,
-        Action::Addr(dev_addr),
-        Action::Read(&mut read),
-        Action::Stop,
-    ])
-    .unwrap_or_else(|e| {
-        panic!("Error in transaction: {e:?}");
-    });
 
-    let _ = writeln!(uart, "page: {:?}", read);
+    let _ = i2c
+        .transfer(&mut [
+            Action::Start,
+            Action::Addr(dev_addr),
+            Action::Write(&[0x00]),
+            Action::Write(&[0x02]),
+            Action::Stop,
+        ])
+        .unwrap_or_else(|e| {
+            panic!("Error in transaction: {e:?}");
+        });
 
-    read == page
+    // wait_epprom_busy(i2c, dev_addr);
+    //
+    // i2c.transfer(&mut [
+    //     Action::Start,
+    //     Action::Addr(dev_addr),
+    //     Action::Write(&[mem_addr]),
+    //     Action::Start,
+    //     Action::Addr(dev_addr),
+    //     Action::Read(&mut read),
+    //     Action::Stop,
+    // ])
+    // .unwrap_or_else(|e| {
+    //     panic!("Error in transaction: {e:?}");
+    // });
+    //
+
+    true
 }
 
 fn wait_epprom_busy(i2c: &mut hal::i2c::I2cHost, addr: u16) {

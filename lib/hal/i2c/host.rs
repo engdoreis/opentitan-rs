@@ -5,9 +5,75 @@
 use embedtrait::{Action, Host};
 
 use crate::HalError;
-use crate::i2c::{Error, HostState};
+use crate::i2c::{Error, I2c, I2cTarget, enable_host, enable_target, reset_fifos};
 
-pub type I2cHost = crate::i2c::I2c<HostState>;
+/// I2C block configured as a bus host (controller).
+///
+/// The only way to obtain one is [`I2c::into_host`] (or [`I2cTarget::into_host`], which goes
+/// through it): the fields are private to this file and `I2c::into_host` is the only place that
+/// builds the struct.
+pub struct I2cHost {
+    regs: zermio::i2c::I2c,
+}
+
+impl I2c {
+    /// Enable host mode, keeping the timing programmed by [`I2c::new`].
+    pub fn into_host(self) -> I2cHost {
+        let mut regs = self.regs;
+        reset_fifos(&mut regs);
+        enable_target(&mut regs, false);
+        enable_host(&mut regs, true);
+        I2cHost { regs }
+    }
+}
+
+impl I2cHost {
+    /// Switch the block to target mode, keeping the configured timing.
+    #[inline]
+    pub fn into_target(self, addr: u8, mask: u8) -> I2cTarget {
+        I2c { regs: self.regs }.into_target(addr, mask)
+    }
+
+    /// Give back the underlying registers.
+    #[inline]
+    pub fn release(self) -> zermio::i2c::I2c {
+        self.regs
+    }
+
+    #[inline]
+    pub fn is_idle(&mut self) -> bool {
+        self.regs.status.fetch().hostidle().is_set()
+    }
+
+    #[inline]
+    pub fn wait_idle(&mut self) {
+        while !self.is_idle() {}
+    }
+
+    #[inline]
+    fn wait_rx_fifo(&mut self) {
+        while self.regs.status.fetch().rxempty().is_set() {}
+    }
+
+    #[inline]
+    fn wait_fmt_fifo(&mut self) {
+        while self.regs.status.fetch().fmtfull().is_set() {}
+    }
+
+    #[inline]
+    fn wait_finished(&mut self) -> bool {
+        while !self.regs.status.fetch().fmtempty().is_set() {}
+        true
+    }
+
+    #[inline]
+    fn read_fifo(&mut self, data: &mut [u8]) {
+        for byte in data.iter_mut() {
+            self.wait_rx_fifo();
+            *byte = self.regs.rdata.fetch().rdata().get() as u8;
+        }
+    }
+}
 
 impl Host for I2cHost {
     type Error = HalError;
