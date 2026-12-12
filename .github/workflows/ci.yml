@@ -14,7 +14,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  ubuntu-build:
+  build_lint:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,7 +29,20 @@ jobs:
           trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
 
     - name: lint
-      run: cargo xtask lint 
+      run: cargo xtask lint
+
+    - name: build
+      run: cargo xtask build
+
+  test:
+    needs: build_lint
+    runs-on: [self-hosted, earlgrey]
+    defaults:
+      run:
+        shell: "nix develop -c bash -e {0}"
+
+    steps:
+    - uses: actions/checkout@v4
 
     - name: test
-      run: cargo xtask test 
+      run: cargo xtask test
