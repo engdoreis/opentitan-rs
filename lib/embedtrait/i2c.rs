@@ -31,4 +31,6 @@ pub trait Target: core::iter::Iterator<Item = Event> {
     type Error;
 
     fn write(&mut self, data: &[u8]) -> Result<(), Self::Error>;
+
+    fn flush(&mut self, tx: bool, rx: bool);
 }

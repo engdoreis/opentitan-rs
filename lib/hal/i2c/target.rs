@@ -21,6 +21,17 @@ impl Target for I2cTarget {
         }
         Ok(())
     }
+
+    fn flush(&mut self, tx: bool, rx: bool) {
+        self.regs.fifo_ctrl.write(|fifo_ctrl| {
+            if tx {
+                fifo_ctrl.txrst().set();
+            }
+            if rx {
+                fifo_ctrl.rxrst().set();
+            }
+        });
+    }
 }
 
 impl core::iter::Iterator for I2cTarget {
