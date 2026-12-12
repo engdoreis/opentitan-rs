@@ -56,10 +56,8 @@ fn tx_rx_test(uart: &mut hal::uart::Uart, i2c: &mut hal::i2c::I2cTarget) -> bool
     loop {
         while let Some(evt) = i2c.next() {
             match evt {
-                Event::Start => {
-                }
-                Event::Addr(a) => {
-                }
+                Event::Start => {}
+                Event::Addr(a) => {}
                 Event::Read => {
                     let _addr = addr.unwrap_or(0);
                     i2c.write(&memory[_addr..]).unwrap();
@@ -75,6 +73,7 @@ fn tx_rx_test(uart: &mut hal::uart::Uart, i2c: &mut hal::i2c::I2cTarget) -> bool
                 }
                 Event::Stop => {
                     addr = None;
+                    i2c.flush(true, false);
                 }
                 _ => {}
             }
