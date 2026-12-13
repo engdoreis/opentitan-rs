@@ -94,6 +94,7 @@
 //! ```
 //! See the documentation at [`crate::earlgrey`] for all the peripherals available.
 
+pub mod aes;
 pub mod earlgrey;
 pub mod gpio;
 pub mod i2c;
