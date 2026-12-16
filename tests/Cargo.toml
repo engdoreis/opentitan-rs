@@ -21,6 +21,11 @@ zermio = { version = "0.1.0", path = "../lib/zermio/earlgrey" }
 test-utils =  {path = "../lib/test-utils"}
 
 [[test]]
+name = "aes_smoketest"
+path = "aes/smoketest.rs"
+harness = false
+
+[[test]]
 name = "spi_smoketest"
 path = "spi_host/smoketest.rs"
 harness = false
