@@ -4,6 +4,7 @@
 
 #![no_std]
 
+pub mod aes;
 pub mod embedded_hal;
 pub mod gpio;
 pub mod i2c;
@@ -14,6 +15,7 @@ pub mod rv_timer;
 pub mod spi_host;
 pub mod uart;
 
+pub use aes::Aes;
 pub use gpio::*;
 pub use i2c::{Error as I2cError, I2c, I2cHost, I2cTarget};
 pub use pinmux::*;
