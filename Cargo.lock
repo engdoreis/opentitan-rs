@@ -275,6 +275,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "chip_tests"
+version = "0.1.0"
+dependencies = [
+ "bsp",
+ "embedded-hal",
+ "embedtrait",
+ "hal",
+ "riscv",
+ "riscv-rt",
+ "test-utils",
+ "zermio",
+]
+
+[[package]]
 name = "clap"
 version = "4.5.60"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -670,6 +684,8 @@ dependencies = [
  "embedded-hal",
  "embedtrait",
  "fugit",
+ "heapless",
+ "num_enum",
  "riscv",
  "seq-macro",
  "zermio",
@@ -697,9 +713,9 @@ dependencies = [
 
 [[package]]
 name = "heapless"
-version = "0.9.3"
+version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ba4bd83f9415b58b4ed8dc5714c76e626a105be4646c02630ad730ad3b5aa4"
+checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
  "hash32",
  "portable-atomic",
@@ -1019,6 +1035,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "num_enum"
+version = "0.7.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26"
+dependencies = [
+ "num_enum_derive",
+ "rustversion",
+]
+
+[[package]]
+name = "num_enum_derive"
+version = "0.7.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.114",
 ]
 
 [[package]]
@@ -1379,20 +1416,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
-name = "spi_host_tests"
-version = "0.1.0"
-dependencies = [
- "bsp",
- "embedded-hal",
- "embedtrait",
- "hal",
- "riscv",
- "riscv-rt",
- "test-utils",
- "zermio",
-]
-
-[[package]]
 name = "st7735-lcd"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1470,7 +1493,6 @@ dependencies = [
  "embedtrait",
  "hal",
  "manifest",
- "panic-halt",
  "riscv",
  "riscv-rt",
  "test-utils-macros",
@@ -1540,6 +1562,24 @@ dependencies = [
  "aligned-vec",
  "num-traits",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "voyager_demo"
+version = "0.1.0"
+dependencies = [
+ "bsp",
+ "critical-section",
+ "embedded-graphics",
+ "embedded-hal",
+ "embedtrait",
+ "fugit",
+ "futures",
+ "hal",
+ "heapless",
+ "riscv",
+ "riscv-rt",
+ "zermio",
 ]
 
 [[package]]
