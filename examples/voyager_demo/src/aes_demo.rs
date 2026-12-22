@@ -18,6 +18,7 @@ use futures::FutureExt;
 use hal::aes;
 
 pub async fn aes_demo<D: DrawTarget<Color = Rgb565>>(
+    _board: &crate::Board,
     receiver: &mut Receiver<'_, Direction>,
     display: &mut D,
 ) -> Option<Direction> {

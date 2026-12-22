@@ -19,4 +19,6 @@ fugit = "0.4.0"
 heapless = { version = "0.9.3", features = ["portable-atomic", "portable-atomic-critical-section"] }
 critical-section = "1.2.0"
 futures = { version = "0.3.32", default-features = false, features = ["async-await"] }
+zerocopy = { version = "0.8.66", features = ["derive"] }
+derive_more = { version = "2.1.1", default-features = false, features = ["debug"] }
 

@@ -19,12 +19,12 @@ pub enum Event {
     Release(voyager::Direction),
 }
 
-pub struct Button {
-    js: voyager::Joystick,
+pub struct Button<'a> {
+    js: &'a mut voyager::Joystick,
 }
 
-impl Button {
-    pub fn new(js: voyager::Joystick) -> Self {
+impl<'a> Button<'a> {
+    pub fn new(js: &'a mut voyager::Joystick) -> Self {
         Self { js }
     }
 

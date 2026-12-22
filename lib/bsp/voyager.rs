@@ -5,6 +5,7 @@ use crate::earlgrey_es::*;
 use crate::prelude::*;
 use core::fmt::Write;
 use embedded_hal::digital::{InputPin, OutputPin};
+use hal::i2c;
 use hal::pin::{self, GpioExt};
 
 const TIMER_TICK_HZ: u64 = 1_000_000;
@@ -16,16 +17,18 @@ pub type Led4 = hal::static_pin::Pin1<pin::OutputState>;
 pub type LcdRst = hal::static_pin::Pin10<pin::OutputState>;
 pub type LcdDc = hal::static_pin::Pin11<pin::OutputState>;
 pub type LcdBl = hal::static_pin::Pin12<pin::OutputState>;
+pub type Display = st7735_lcd::ST7735<hal::spi_host::SpiHost, LcdDc, LcdRst>;
 
 pub struct Voyager {
     pub led_status: Led2,
     pub led_boot_ok: Led4,
     pub lcd_bl: LcdBl,
     pub uart0: hal::Uart,
+    pub i2c: hal::I2cHost,
     pub timer: hal::RvTimer<{ Silicon::PERIPHERAL_CLOCK_HZ as u64 }>,
     pub plic: hal::Plic,
     pub joystick: Joystick,
-    pub display: st7735_lcd::ST7735<hal::spi_host::SpiHost, LcdDc, LcdRst>,
+    pub display: Display,
 }
 
 impl Default for Voyager {
@@ -45,6 +48,18 @@ impl Voyager {
             crate::earlgrey_es::Silicon::BAUD,
         );
         let _ = writeln!(uart0, "Initializing Voyager");
+
+        let i2c0 = zermio::i2c::I2c::new(zermio::earlgrey::I2cOffset::I2c0 as u32);
+        let config = i2c::TimingConfigBuilder::new(i2c::Speed::Fast, Silicon::PERIPHERAL_CLOCK_HZ)
+            .unwrap()
+            .build()
+            .unwrap();
+        let i2c = hal::i2c::I2c::new(i2c0, config).into_host();
+
+        mux.select_output(PadOutput::Iob3, PeripheralOutput::I2c0Sda);
+        mux.select_input(PadInput::Iob3, PeripheralInput::I2c0Sda);
+        mux.select_output(PadOutput::Iob4, PeripheralOutput::I2c0Scl);
+        mux.select_input(PadInput::Iob4, PeripheralInput::I2c0Scl);
 
         let timer = hal::RvTimer::new(peri.timer);
         let plic = hal::Plic::new(peri.plic);
@@ -122,6 +137,7 @@ impl Voyager {
             lcd_bl,
             display,
             uart0,
+            i2c,
             timer,
             plic,
             joystick,

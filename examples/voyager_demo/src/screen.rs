@@ -15,6 +15,42 @@ use embedded_graphics::{
     text::Text,
 };
 
+/// Borrowed display usable as a `DrawTarget`, because `&mut D` is not one.
+pub struct DisplayRef<'a, D>(pub &'a mut D);
+
+impl<D: Dimensions> Dimensions for DisplayRef<'_, D> {
+    fn bounding_box(&self) -> Rectangle {
+        self.0.bounding_box()
+    }
+}
+
+impl<D: DrawTarget<Color = Rgb565>> DrawTarget for DisplayRef<'_, D> {
+    type Color = Rgb565;
+    type Error = D::Error;
+
+    fn draw_iter<I>(&mut self, pixels: I) -> Result<(), Self::Error>
+    where
+        I: IntoIterator<Item = Pixel<Rgb565>>,
+    {
+        self.0.draw_iter(pixels)
+    }
+
+    fn fill_contiguous<I>(&mut self, area: &Rectangle, colors: I) -> Result<(), Self::Error>
+    where
+        I: IntoIterator<Item = Rgb565>,
+    {
+        self.0.fill_contiguous(area, colors)
+    }
+
+    fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
+        self.0.fill_solid(area, color)
+    }
+
+    fn clear(&mut self, color: Rgb565) -> Result<(), Self::Error> {
+        self.0.clear(color)
+    }
+}
+
 enum View {
     Menu,
     /// A selected entry is showing its task screen. Modal: only Left leaves it.
