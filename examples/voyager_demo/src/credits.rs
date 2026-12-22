@@ -30,10 +30,10 @@ pub async fn credits<D: DrawTarget<Color = Rgb565>>(
             .text_color(Rgb565::new(96, 96, 96))
             .build();
 
-        let center = 160 / 2;
+        let center = bsp::voyager::DISPLAY_WIDTH as i32 / 2;
         let _ = Text::with_alignment(
             "(Move stick to exit)",
-            Point::new(center, 128 - 5),
+            Point::new(center, bsp::voyager::DISPLAY_HEIGHT as i32 - 5),
             style,
             Alignment::Center,
         )
@@ -98,7 +98,7 @@ pub async fn credits<D: DrawTarget<Color = Rgb565>>(
         .build();
 
     let start = image.bounding_box().size.height as i32;
-    let center = 160 / 2;
+    let center = bsp::voyager::DISPLAY_WIDTH as i32 / 2;
     let _ = Text::with_alignment(
         "the first opensource",
         Point::new(center, start + 15),

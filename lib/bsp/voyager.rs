@@ -8,6 +8,9 @@ use embedded_hal::digital::{InputPin, OutputPin};
 use hal::i2c;
 use hal::pin::{self, GpioExt};
 
+pub const DISPLAY_WIDTH: u32 = 160;
+pub const DISPLAY_HEIGHT: u32 = 128;
+
 const TIMER_TICK_HZ: u64 = 1_000_000;
 pub type Duration = fugit::Duration<u64, 1, TIMER_TICK_HZ>;
 pub type Instant = fugit::Instant<u64, 1, TIMER_TICK_HZ>;
@@ -123,7 +126,15 @@ impl Voyager {
 
         let _ = writeln!(uart0, "starting lcd");
         let mut delay = riscv::delay::McycleDelay::new(crate::earlgrey_es::Silicon::CPU_CLOCK_HZ);
-        let mut display = st7735_lcd::ST7735::new(spi_lcd, lcd_dc, lcd_rst, true, false, 160, 128);
+        let mut display = st7735_lcd::ST7735::new(
+            spi_lcd,
+            lcd_dc,
+            lcd_rst,
+            true,
+            false,
+            DISPLAY_WIDTH,
+            DISPLAY_HEIGHT,
+        );
 
         display.init(&mut delay).unwrap();
         display

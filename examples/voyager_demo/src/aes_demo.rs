@@ -79,7 +79,15 @@ pub async fn aes_demo<D: DrawTarget<Color = Rgb565>>(
 
         for i in (1..=5).rev() {
             let _ = core::fmt::write(&mut s, format_args!("{}", i));
-            let _ = Text::new(&s, Point::new(160 / 2 - 5, 128 / 2), counter).draw(display);
+            let _ = Text::new(
+                &s,
+                Point::new(
+                    bsp::voyager::DISPLAY_WIDTH as i32 / 2 - 5,
+                    bsp::voyager::DISPLAY_HEIGHT as i32 / 2,
+                ),
+                counter,
+            )
+            .draw(display);
             s.clear();
             crate::timer::delay(bsp::voyager::Duration::from_secs(1)).await;
         }
