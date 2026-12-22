@@ -10,6 +10,7 @@ use core::{
 
 use heapless::mpmc::Queue;
 
+#[expect(deprecated)]
 static TASK_ID_READY: Queue<usize, 8> = Queue::new();
 
 static VTABLE: RawWakerVTable = RawWakerVTable::new(clone, wake, wake_by_ref, drop);

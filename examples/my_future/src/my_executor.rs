@@ -6,6 +6,7 @@ use crate::tasks::timer;
 use fugit::ExtU64;
 use heapless::mpmc::Queue;
 
+#[expect(deprecated)]
 static TASK_ID_READY: Queue<usize, 8> = Queue::new();
 
 pub fn wake_task(id: usize) {
